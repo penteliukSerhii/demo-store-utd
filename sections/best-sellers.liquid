@@ -1,0 +1,236 @@
+{{ 'best-sellers.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'best-sellers.js' | asset_url }}" defer></script>
+
+<div class="section section--page-width">
+  <best-sellers-section>
+    <div class="best-sellers__info">
+      {% if section.settings.section_label != blank %}
+        <span class="best-sellers__label">{{ section.settings.section_label }}</span>
+      {% endif %}
+      {% if section.settings.title != blank %}
+        <h2 class="best-sellers__title">{{ section.settings.title }}</h2>
+      {% endif %}
+
+      {% if section.blocks.size > 0 %}
+        <div class="best-sellers__tabs" role="tablist">
+          {% assign tab_index = 0 %}
+          {% for block in section.blocks %}
+            {% liquid
+              assign col = block.settings.collection
+              if col == blank
+                continue
+              endif
+
+              assign tab_title = block.settings.collection_title
+              if tab_title == blank
+                assign tab_title = col.title
+              endif
+            %}
+            <button
+              role="tab"
+              class="best-sellers__tab"
+              aria-selected="{% if tab_index == 0 %}true{% else %}false{% endif %}"
+              aria-controls="best-sellers-panel-{{ block.id }}"
+              data-index="{{ tab_index }}"
+              type="button"
+              {{ block.shopify_attributes }}
+            >
+              <span class="best-sellers__tab-name">{{ tab_title }}</span>
+              <svg class="best-sellers__tab-arrow" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M4 10H16M16 10L11 5M16 10L11 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            {% assign tab_index = tab_index | plus: 1 %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="best-sellers__content">
+      {% assign panel_index = 0 %}
+      {% for block in section.blocks %}
+        {% liquid
+          assign col = block.settings.collection
+          if col == blank
+            continue
+          endif
+
+          assign product = block.settings.product
+          if product == blank
+            assign product = col.products.first
+          endif
+
+          assign variant = product.selected_or_first_available_variant
+
+          assign on_sale = false
+          if variant.compare_at_price > variant.price
+            assign on_sale = true
+          endif
+        %}
+
+        <div
+          role="tabpanel"
+          id="best-sellers-panel-{{ block.id }}"
+          class="best-sellers__panel"
+          {% if panel_index > 0 %}hidden{% endif %}
+        >
+          <div class="best-sellers__card">
+            <div class="best-sellers__card-media">
+              {% if product.tags.size > 0 %}
+                <div class="best-sellers__tags">
+                  {% for tag in product.tags limit: 3 %}
+                    <span class="best-sellers__tag{% if tag == 'Sale' %} best-sellers__tag--sale{% endif %}">
+                      {{ tag }}
+                    </span>
+                  {% endfor %}
+                </div>
+              {% endif %}
+
+              <div class="best-sellers__actions">
+                <button
+                  class="best-sellers__action-btn best-sellers__wishlist-btn"
+                  type="button"
+                  aria-label="Add to wishlist"
+                  data-product-title="{{ product.title | escape }}"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                  </svg>
+                </button>
+                <button
+                  class="best-sellers__action-btn best-sellers__cart-btn"
+                  type="button"
+                  aria-label="{% if product.available %}Add to cart{% else %}Sold out{% endif %}"
+                  data-variant-id="{{ variant.id }}"
+                  {% unless product.available %}disabled{% endunless %}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+
+              <a href="{{ product.url }}" class="best-sellers__image-link">
+                {% if product.featured_image != blank %}
+                  <picture>
+                    <source
+                      media="(max-width: 749px)"
+                      srcset="
+                        {{ product.featured_image | image_url: width: 400 }} 1x,
+                        {{ product.featured_image | image_url: width: 800 }} 2x
+                      "
+                    >
+                    <source
+                      media="(min-width: 750px)"
+                      srcset="
+                        {{ product.featured_image | image_url: width: 600 }} 1x,
+                        {{ product.featured_image | image_url: width: 1200 }} 2x
+                      "
+                    >
+                    <img
+                      src="{{ product.featured_image | image_url: width: 600 }}"
+                      alt="{{ product.featured_image.alt | escape }}"
+                      width="{{ product.featured_image.width }}"
+                      height="{{ product.featured_image.height }}"
+                      loading="lazy"
+                    >
+                  </picture>
+                {% else %}
+                  <div class="best-sellers__placeholder">
+                    {{ 'product-apparel-1' | placeholder_svg_tag }}
+                  </div>
+                {% endif %}
+              </a>
+
+              <div class="best-sellers__card-info">
+                <a href="{{ product.url }}" class="best-sellers__product-title">
+                  {{ product.title }}
+                </a>
+                <div class="best-sellers__price">
+                  {% if on_sale %}
+                    <span class="best-sellers__price-current best-sellers__price-current--sale">{{ variant.price | money }}</span>
+                    <span class="best-sellers__price-compare">{{ variant.compare_at_price | money }}</span>
+                  {% else %}
+                    <span class="best-sellers__price-current">{{ variant.price | money }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% assign panel_index = panel_index | plus: 1 %}
+      {% endfor %}
+    </div>
+
+    <div class="best-sellers__overlay" hidden></div>
+    <div class="best-sellers__modal" hidden>
+      <button class="best-sellers__modal-close" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="3" x2="15" y2="15"/>
+          <line x1="15" y1="3" x2="3" y2="15"/>
+        </svg>
+      </button>
+      <p class="best-sellers__modal-text"></p>
+    </div>
+  </best-sellers-section>
+</div>
+
+{% schema %}
+{
+  "name": "Best Sellers",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "section_label",
+      "label": "Section label",
+      "default": "Best sellers"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Trending Products"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Collection",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Collection"
+        },
+        {
+          "type": "text",
+          "id": "collection_title",
+          "label": "Collection title",
+          "info": "Overrides the default collection title"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product",
+          "info": "Overrides the first product of the collection"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Best Sellers",
+      "blocks": [
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" }
+      ]
+    }
+  ]
+}
+{% endschema %}
